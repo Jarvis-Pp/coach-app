@@ -7,6 +7,8 @@ import { BODY_AREAS, routineById, routineMinutes, WARMUPS, familyOf } from "../e
 import { today, pretty, planWeek, addDays } from "../engine/dates";
 import { RoutineList } from "./Stretch";
 import { suggestedLoad, learnFromLog } from "../engine/strength";
+import { clipFor } from "../engine/figure";
+import { ClipModal } from "./ExerciseClip";
 
 const STEPS = ["Check-in", "Warm-up", "Workout", "Stretch", "Finish"] as const;
 
@@ -204,9 +206,11 @@ function WarmupPanel({ s, onNext, sportFamily }: { s: Session; onNext: () => voi
 }
 
 function WorkoutPanel({ s, onNext }: { s: Session; onNext: () => void }) {
-  const { state, update, startTimer } = useApp();
+  const { state, update, startTimer, go } = useApp();
   const date = today();
   const log = state.logs[date];
+  const [demo, setDemo] = useState<string | null>(null);
+  const demoClip = demo ? clipFor(demo) : null;
   const toggle = (it: WorkItem, i: number) => {
     markLog(update, date, s, (l) => {
       const arr = [...(l.sets[it.id] ?? Array.from({ length: it.sets }, () => ({ done: false })))];
@@ -232,7 +236,7 @@ function WorkoutPanel({ s, onNext }: { s: Session; onNext: () => void }) {
               return (
                 <div key={it.id} className="ex">
                   <div className="stack" style={{ gap: 2 }}>
-                    <span className="ex-name">{it.name}</span>
+                    <span className="ex-name-row"><span className="ex-name">{it.name}</span>{clipFor(it.name) && <button className="btn small" onClick={() => setDemo(it.name)} aria-label={`Watch ${it.name} demo`}>▶ Watch</button>}</span>
                     {it.cue && <span className="muted small">{it.cue}</span>}
                   </div>
                   <div className="stack" style={{ gap: 2 }}>
@@ -257,7 +261,8 @@ function WorkoutPanel({ s, onNext }: { s: Session; onNext: () => void }) {
           </div>
         </section>
       ))}
-      <div className="row"><button className="btn primary" onClick={onNext}>Workout done</button></div>
+      <div className="row"><button className="btn primary" onClick={onNext}>Workout done</button><button className="btn ghost" onClick={() => go("demos")}>All exercise demos</button></div>
+      {demo && demoClip && <ClipModal name={demo} clip={demoClip.clip} prop={demoClip.prop} onClose={() => setDemo(null)} />}
     </>
   );
 }
