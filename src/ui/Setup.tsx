@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { SportPicker } from "./SportPicker";
+import { useState } from "react";
 import type { Profile, Weekday, Tier } from "../engine/types";
 import { useApp } from "./bits";
-import { SPORTS, FAMILIES, RESTRICTIONS, sportById } from "../engine/data";
+import { RESTRICTIONS, sportById } from "../engine/data";
 import { GOALS, TIERS, checkTarget } from "../engine/goals";
 import { DAY_SHORT, today } from "../engine/dates";
 import { sampleState } from "../engine/store";
@@ -20,7 +21,6 @@ export function Setup() {
   const ft = Math.floor(p.heightIn / 12), inch = Math.round(p.heightIn % 12);
   const goalCheck = p.target ? checkTarget(p, p.target.changeLb, p.target.weeks) : null;
   const sport = sportById(p.sportId);
-  const groups = useMemo(() => FAMILIES.map((f) => ({ f, sports: SPORTS.filter((s) => s.family_id === f.id) })), []);
   const minor = p.age < 18;
 
   const saveAll = () => {
@@ -71,10 +71,7 @@ export function Setup() {
       <section className="card">
         <h2>Your sport</h2>
         <div className="grid3">
-          <div className="field"><label htmlFor="f-sport">Sport you play or train for</label>
-            <select id="f-sport" className="input" value={p.sportId} onChange={(e) => set({ sportId: e.target.value })}>
-              {groups.map(({ f, sports }) => <optgroup key={f.id} label={f.name.split(" (")[0]}>{sports.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>)}
-            </select></div>
+          <SportPicker id="f-sport" value={p.sportId} onChange={(sportId) => set({ sportId })} />
           <div className="field"><span className="label">Season</span><div className="pills">
             <button className="pill" aria-pressed={p.season === "off"} onClick={() => set({ season: "off" })}>Off-season</button>
             <button className="pill" aria-pressed={p.season === "in"} onClick={() => set({ season: "in" })}>In-season</button></div></div>

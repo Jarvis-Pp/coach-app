@@ -69,3 +69,30 @@ test("strength estimates and learning", () => {
   expect(p2.strength!.squat!.source).toBe("learned");
   expect(p2.strength!.squat!.e1rm).toBeGreaterThan(300);
 });
+
+import { sportById as sb, customSportId, guessFamily } from "./data";
+import { buildSession as bs } from "./program";
+import { sampleProfile as sp } from "./store";
+describe("sports", () => {
+  it("handles a typed-in sport via its closest family", () => {
+    const id = customSportId(guessFamily("Ultimate frisbee"), "Ultimate frisbee");
+    expect(sb(id).name).toBe("Ultimate frisbee");
+    expect(sb(id).family_id).toBe("field_invasion");
+  });
+  it("gives road and mountain biking different prehab", () => {
+    const pre = (sportId: string) => {
+      const p = { ...sp(), sportId, season: "off" as const };
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(2026, 11, 7 + i).toISOString().slice(0, 10);
+        const s = bs(p, d, { tier: 1 });
+        const b = s.blocks.find((x) => x.title === "Prehab");
+        if (b) return b.items.map((x) => x.name).join("|");
+      }
+      return "";
+    };
+    expect(sb("mountain_biking").name).toMatch(/Mountain/);
+    expect(pre("mountain_biking")).toMatch(/Pallof/);
+    expect(pre("cycling")).toMatch(/Prone Y-T/);
+    expect(pre("mountain_biking")).not.toBe(pre("cycling"));
+  });
+});
