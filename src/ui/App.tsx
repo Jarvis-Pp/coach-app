@@ -9,6 +9,7 @@ import { Meals } from "./Meals";
 import { Progress } from "./Progress";
 import { Setup } from "./Setup";
 import { StartHere } from "./StartHere";
+import { ClipGallery } from "./ExerciseClip";
 
 const VIEWS = [
   { id: "start", label: "Start here", tier: 1 },
@@ -19,11 +20,11 @@ const VIEWS = [
   { id: "progress", label: "Progress", tier: 1 },
   { id: "plan", label: "My plan", tier: 1 },
 ] as const;
-type View = (typeof VIEWS)[number]["id"];
+type View = (typeof VIEWS)[number]["id"] | "demos";
 
 const fromHash = (fallback: View = "today"): View => {
   const h = (typeof location !== "undefined" ? location.hash.slice(1) : "") as View;
-  return VIEWS.some((v) => v.id === h) ? h : fallback;
+  return VIEWS.some((v) => v.id === h) || h === "demos" ? h : fallback;
 };
 
 export function App() {
@@ -76,6 +77,7 @@ export function App() {
             {view === "meals" && <Meals />}
             {view === "progress" && <Progress />}
             {view === "plan" && <Setup />}
+            {view === "demos" && <ClipGallery />}
           </div>
         </main>
       </div>

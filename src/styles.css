@@ -11,6 +11,13 @@
   --turf-soft: #dbeee4;
   --chalk: #f2d675;
   --clay: #b9663d;
+  --skin: #cfd8d2;
+  --skin-far: #aab7af;
+  --muscle: #9fb0a6;
+  --hot: #e0472b;
+  --warm: #f0a03c;
+  --prop: #6b7a72;
+  --plate: #26332d;
   --green: #23874f;
   --amber: #b9770c;
   --red: #b83a28;
@@ -25,14 +32,14 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0d1411; --surface: #151f1a; --surface-2: #1a2620; --ink: #e6eee9; --muted: #9aaba2; --line: #2a3a32;
-    --turf: #4cc38a; --turf-ink: #06140d; --turf-soft: #1b3528; --chalk: #e7c95e; --clay: #e0925f;
+    --turf: #4cc38a; --turf-ink: #06140d; --turf-soft: #1b3528; --chalk: #e7c95e; --clay: #e0925f; --skin: #4a5a52; --skin-far: #34413a; --muscle: #5f7268; --hot: #ff6a48; --warm: #e9a246; --prop: #8a9a91; --plate: #c9d4ce;
     --green: #5fd08f; --amber: #f0b44a; --red: #f07a66; --green-soft: #173323; --amber-soft: #3a2c10; --red-soft: #3d1c17;
     --shadow: 0 1px 2px rgba(0,0,0,.3); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0d1411; --surface: #151f1a; --surface-2: #1a2620; --ink: #e6eee9; --muted: #9aaba2; --line: #2a3a32;
-  --turf: #4cc38a; --turf-ink: #06140d; --turf-soft: #1b3528; --chalk: #e7c95e; --clay: #e0925f;
+  --turf: #4cc38a; --turf-ink: #06140d; --turf-soft: #1b3528; --chalk: #e7c95e; --clay: #e0925f; --skin: #4a5a52; --skin-far: #34413a; --muscle: #5f7268; --hot: #ff6a48; --warm: #e9a246; --prop: #8a9a91; --plate: #c9d4ce;
   --green: #5fd08f; --amber: #f0b44a; --red: #f07a66; --green-soft: #173323; --amber-soft: #3a2c10; --red-soft: #3d1c17;
   --shadow: 0 1px 2px rgba(0,0,0,.3); color-scheme: dark;
 }
@@ -204,3 +211,13 @@ details > summary::-webkit-details-marker { display: none; }
 .lift-row { display: grid; grid-template-columns: 140px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 .lift-row:first-child { border-top: 0; }
 @media (max-width: 640px) { .lift-row { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+
+.clip-stage { background: var(--surface-2); border-radius: 12px; border: 1px solid var(--line); }
+.clip-svg { width: 100%; height: auto; display: block; }
+.clip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.modal-back { position: fixed; inset: 0; z-index: 50; background: rgba(8, 14, 11, 0.55); display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.modal { width: min(560px, 100%); max-height: 100%; overflow-y: auto; box-shadow: var(--shadow); }
+.swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+.swatch.hot { background: var(--hot); } .swatch.warm { background: var(--warm); }
+.ex-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.legend-row { display: flex; gap: 8px; align-items: baseline; }
