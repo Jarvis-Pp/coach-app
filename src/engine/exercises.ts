@@ -132,3 +132,28 @@ export const CONDITIONING: Record<string, { name: string; reps: string; sets: nu
   winter_gravity: { name: "Bike intervals", sets: 6, reps: "1 min hard", rest: 90, cue: "Hard but repeatable." },
   recreational_general: { name: "Brisk walk or easy bike", sets: 1, reps: "25 min", rest: 0, cue: "Slightly breathless, still able to talk." },
 };
+
+// Sport-specific prehab that replaces the family default (written by Claude; needs
+// coach/PT review). Road riders hold a fixed position for hours; MTB riders absorb
+// terrain, steer with the upper body and stand on the pedals.
+export const SPORT_PREHAB: Record<string, { name: string; sets: number; reps: string }[]> = {
+  cycling: [
+    { name: "Side plank with top-leg lift", sets: 2, reps: "20-30 s each side" },
+    { name: "Bird dog (slow)", sets: 2, reps: "8 each side" },
+    { name: "Prone Y-T raise", sets: 2, reps: "10" },
+    { name: "Single-leg calf raise", sets: 2, reps: "12 each side" },
+  ],
+  mountain_biking: [
+    { name: "Pallof press (anti-rotation)", sets: 2, reps: "10 each side" },
+    { name: "Farmer carry", sets: 2, reps: "30 m" },
+    { name: "Push-up plank shoulder tap", sets: 2, reps: "8 each side" },
+    { name: "Single-leg balance with reach", sets: 2, reps: "30 s each side" },
+  ],
+  triathlon: [
+    { name: "Band external rotation", sets: 2, reps: "12 each side" },
+    { name: "Side plank with top-leg lift", sets: 2, reps: "20-30 s each side" },
+    { name: "Single-leg calf raise", sets: 2, reps: "12 each side" },
+    { name: "Prone Y-T raise", sets: 2, reps: "10" },
+  ],
+};
+export const prehabFor = (sportId: string, familyId: string) => SPORT_PREHAB[sportId] ?? PREHAB[familyId];

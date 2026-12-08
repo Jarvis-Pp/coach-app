@@ -35,7 +35,20 @@ const d = raw as unknown as {
 };
 
 export const FAMILIES = d.families;
-export const SPORTS = [...d.sports].sort((a, b) => a.name.localeCompare(b.name));
+// App-side sport additions and renames (written by Claude, not from the research
+// files; need coach review). Road and mountain biking train different stability.
+const SPORT_EDITS: Record<string, Partial<Sport>> = {
+  cycling: { name: "Road cycling", off_season_notes: "2 strength sessions/week; aerobic base; trunk and hip endurance to hold a long, low position without back or neck pain." },
+};
+const EXTRA_SPORTS: Sport[] = [
+  {
+    id: "mountain_biking", name: "Mountain biking (MTB)", family_id: "endurance_cyclic",
+    in_season_notes: "1-2 strength sessions/week, kept away from big ride days; keep grip, upper-body and single-leg work.",
+    off_season_notes: "2-3 strength sessions/week; aerobic base plus repeat short efforts; upper-body push/pull, grip, anti-rotation core and single-leg balance for handling rough terrain.",
+    mobility_routines: { pre: "saddle_ready", post: "off_the_bike_unwind" },
+  },
+];
+export const SPORTS = [...d.sports.map((s) => ({ ...s, ...SPORT_EDITS[s.id] })), ...EXTRA_SPORTS].sort((a, b) => a.name.localeCompare(b.name));
 export const ROUTINES = d.routines;
 export const RESTRICTIONS = d.restrictions;
 export const MEAL_TEMPLATES = d.meal_templates;
@@ -45,7 +58,43 @@ export const WARMUPS = d.warmups;
 export const MEAL_PREP = d.meal_prep;
 export const ATHLETES_PLATE = d.athletes_plate;
 
-export const sportById = (id: string) => SPORTS.find((s) => s.id === id) ?? SPORTS.find((s) => s.id === "general_fitness")!;
+// A sport that isn't in the list is stored as "custom:<family_id>:<name>", so the
+// plan treats it like the family it trains most like.
+export const CUSTOM_PREFIX = "custom:";
+export const customSportId = (familyId: string, name: string) => `${CUSTOM_PREFIX}${familyId}:${name}`;
+export function parseCustomSport(id: string): { familyId: string; name: string } | null {
+  if (!id.startsWith(CUSTOM_PREFIX)) return null;
+  const rest = id.slice(CUSTOM_PREFIX.length);
+  const i = rest.indexOf(":");
+  const familyId = i < 0 ? rest : rest.slice(0, i);
+  if (!FAMILIES.some((f) => f.id === familyId)) return null;
+  return { familyId, name: i < 0 ? "" : rest.slice(i + 1) };
+}
+export const sportById = (id: string): Sport => {
+  const c = parseCustomSport(id);
+  if (c) {
+    const f = FAMILIES.find((x) => x.id === c.familyId)!;
+    return { id, name: c.name.trim() || "Your sport", family_id: f.id, in_season_notes: f.in_season_notes, off_season_notes: f.off_season_notes };
+  }
+  return SPORTS.find((s) => s.id === id) ?? SPORTS.find((s) => s.id === "general_fitness")!;
+};
+
+// Best guess at which family a typed-in sport trains like. The user can change it.
+const FAMILY_WORDS: [string, string[]][] = [
+  ["court_jumping", ["ball", "court", "jump", "dodge", "spike", "hoop"]],
+  ["field_invasion", ["football", "hurling", "ultimate", "frisbee", "polo", "kabaddi", "bandy", "shinty", "flag"]],
+  ["racket_striking", ["racket", "racquet", "bat", "paddle", "golf", "hockey stick", "fencing", "archery", "darts", "bowling"]],
+  ["endurance_cyclic", ["run", "marathon", "cycl", "bike", "row", "ski", "triathlon", "ultra", "orienteer", "paddl", "canoe", "kayak"]],
+  ["aquatic", ["swim", "dive", "diving", "water", "surf", "sail", "kite"]],
+  ["combat", ["box", "fight", "wrestl", "judo", "jitsu", "karate", "kick", "mma", "sambo", "grappl", "martial"]],
+  ["strength_power", ["lift", "strong", "power", "throw", "shot put", "javelin", "hammer", "sprint", "crossfit", "hyrox", "obstacle", "gym"]],
+  ["winter_gravity", ["snow", "skate", "board", "luge", "bobsled", "ice", "climb", "boulder", "bmx", "parkour", "moto"]],
+];
+export function guessFamily(name: string): string {
+  const n = name.toLowerCase();
+  for (const [fam, words] of FAMILY_WORDS) if (words.some((w) => n.includes(w))) return fam;
+  return "recreational_general";
+}
 export const familyOf = (sportId: string) => FAMILIES.find((f) => f.id === sportById(sportId).family_id)!;
 export const routineById = (id: string) => ROUTINES.find((r) => r.id === id);
 

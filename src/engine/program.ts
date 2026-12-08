@@ -3,7 +3,7 @@
 // and goal_programs.json (split auto-selection, sets/reps/rest per goal, deloads).
 import type { Profile, Session, WorkBlock, WorkItem, Weekday, Readiness, Tier, GoalId } from "./types";
 import { familyOf, sportById, routinesFor, routineById, routineMinutes, WARMUPS } from "./data";
-import { pick, POWER, PREHAB, CONDITIONING, type Pattern } from "./exercises";
+import { pick, POWER, prehabFor, CONDITIONING, type Pattern } from "./exercises";
 import { weekday, planWeek, mondayOf, addDays } from "./dates";
 
 export type DayType =
@@ -165,19 +165,19 @@ export function buildSession(p: Profile, date: string, opts: BuildOptions): Sess
     kind = "endurance";
     blocks.push(enduranceBlock(t, p));
     plate = t === "EASY" ? "moderate" : "hard";
-    blocks.push({ title: "Prehab", items: (PREHAB.endurance_cyclic).map((x, i) => item(`pre${i}`, x.name, "prehab", { sets: x.sets, reps: x.reps })) });
+    blocks.push({ title: "Prehab", items: prehabFor(sport.id, "endurance_cyclic").map((x, i) => item(`pre${i}`, x.name, "prehab", { sets: x.sets, reps: x.reps })) });
   } else if (t === "COND") {
     kind = "conditioning";
     const pw = POWER[fam.id];
     blocks.push({ title: "Speed + power", note: "While fresh. Low reps, full recovery.", items: [item("pow_l", pw.lower, "power", { sets: 3, reps: "3", rest: 60 }, pw.cue)] });
     const c = CONDITIONING[fam.id];
     blocks.push({ title: "Conditioning", items: [item("cond", c.name, "conditioning", { sets: c.sets, reps: c.reps, rest: c.rest }, c.cue)] });
-    blocks.push({ title: "Prehab", items: PREHAB[fam.id].map((x, i) => item(`pre${i}`, x.name, "prehab", { sets: x.sets, reps: x.reps })) });
+    blocks.push({ title: "Prehab", items: prehabFor(sport.id, fam.id).map((x, i) => item(`pre${i}`, x.name, "prehab", { sets: x.sets, reps: x.reps })) });
     plate = "hard";
   } else if (t === "PRACTICE") {
     kind = "practice";
     blocks.push({ title: "Your practice is the main work", note: wu?.practice_day_rule ?? "Team practice counts as today's training. Coach adds a short prehab set.", items: [item("prac", `${sport.name} practice`, "note", { sets: 1, reps: "as scheduled" })] });
-    blocks.push({ title: "Prehab (before or after practice)", items: PREHAB[fam.id].map((x, i) => item(`pre${i}`, x.name, "prehab", { sets: x.sets, reps: x.reps })) });
+    blocks.push({ title: "Prehab (before or after practice)", items: prehabFor(sport.id, fam.id).map((x, i) => item(`pre${i}`, x.name, "prehab", { sets: x.sets, reps: x.reps })) });
     plate = "hard";
   } else {
     const slot = SLOTS[t];
@@ -196,7 +196,7 @@ export function buildSession(p: Profile, date: string, opts: BuildOptions): Sess
     });
     const accItems = slot.acc.map((pt, i) => { const e = pick(pt, p.equipment, v + i); return item(`a${i}_${pt}`, e.name, pt === "core" ? "core" : "accessory", pt === "core" ? { ...acc, reps: "8-10 slow or 30 s" } : acc, e.cue, pt !== "core"); });
     blocks.push({ title: "Accessories", items: accItems });
-    const pre = [...PREHAB[fam.id], ...(sport.prehab_extra ?? []).map((n) => ({ name: n, sets: 1, reps: "10" }))];
+    const pre = [...prehabFor(sport.id, fam.id), ...(sport.prehab_extra ?? []).map((n) => ({ name: n, sets: 1, reps: "10" }))];
     blocks.push({ title: "Prehab", note: "Strength work that may reduce common problems in your sport.", items: pre.map((x, i) => item(`pre${i}`, x.name, "prehab", { sets: x.sets, reps: x.reps })) });
     if ((p.priorities?.includes("conditioning") || p.priorities?.includes("lose_fat")) && t !== "MAINT") {
       const c = CONDITIONING[fam.id];

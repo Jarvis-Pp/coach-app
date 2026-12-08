@@ -1,7 +1,8 @@
+import { SportPicker } from "./SportPicker";
 import { useMemo, useState } from "react";
 import type { Profile, Weekday, Tier, Lift, DailyActivity, EatingHabits } from "../engine/types";
 import { useApp } from "./bits";
-import { SPORTS, FAMILIES, RESTRICTIONS, sportById } from "../engine/data";
+import { RESTRICTIONS, sportById, parseCustomSport } from "../engine/data";
 import { GOALS, TIERS, checkTarget } from "../engine/goals";
 import { DAY_SHORT, today } from "../engine/dates";
 import { LIFTS, epley, estimate1RM, round5, SOURCE_LABEL, strengthProfile } from "../engine/strength";
@@ -68,7 +69,7 @@ export function StartHere() {
   const full: Profile = { ...p, eating: eat, strength, onboarded: true };
   const valid = [
     p.name.trim() && p.age >= 13 && p.heightIn >= 48 && p.weightLb >= 70,
-    !!p.dailyActivity,
+    !!p.dailyActivity && !(parseCustomSport(p.sportId) && !parseCustomSport(p.sportId)!.name.trim()),
     !!p.goal,
     true, true,
     p.trainingDays.length >= 1 && !!p.screen,
@@ -119,10 +120,7 @@ export function StartHere() {
           <span className="label">Outside of workouts, your day is</span>
           <div className="choice-grid">{ACTIVITY.map((a) => <button key={a.id} className="choice" aria-pressed={p.dailyActivity === a.id} onClick={() => set({ dailyActivity: a.id })}><strong>{a.name}</strong><span className="small muted">{a.blurb}</span></button>)}</div>
           <div className="grid3">
-            <div className="field"><label htmlFor="s-sport">Sport you play or train for</label>
-              <select id="s-sport" className="input" value={p.sportId} onChange={(e) => set({ sportId: e.target.value })}>
-                {FAMILIES.map((f) => <optgroup key={f.id} label={f.name.split(" (")[0]}>{SPORTS.filter((s) => s.family_id === f.id).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>)}
-              </select></div>
+            <SportPicker id="s-sport" value={p.sportId} onChange={(sportId) => set({ sportId })} />
             <div className="field"><span className="label">Season</span><div className="pills">
               <button className="pill" aria-pressed={p.season === "off"} onClick={() => set({ season: "off" })}>Off-season</button>
               <button className="pill" aria-pressed={p.season === "in"} onClick={() => set({ season: "in" })}>In-season</button></div></div>
