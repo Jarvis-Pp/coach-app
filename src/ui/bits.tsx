@@ -61,6 +61,7 @@ export function RestTimer({ sec, label, onClose }: { sec: number; label: string;
         <span className="small" style={{ opacity: 0.75 }}>{left ? "Rest" : "Go"} · {label}</span>
         <span className="num">{m}:{String(s).padStart(2, "0")}</span>
       </div>
+      <button onClick={() => setLeft((l) => Math.max(0,l - 15))}>−15s</button>
       <button onClick={() => setLeft((l) => l + 30)}>+30s</button>
       <button onClick={onClose}>Close</button>
     </div>
