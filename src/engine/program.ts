@@ -18,6 +18,7 @@ export const isEnduranceUser = (p: Profile) => p.goal === "endurance" || familyO
 export function weekTemplate(p: Profile): DayType[] {
   const n = Math.min(6, Math.max(1, p.trainingDays.length));
   const fam = familyOf(p.sportId).id;
+  if (p.trainingStyle === "garage" && n === 3) return ["U", "L", "FC"];
   if (isEnduranceUser(p)) {
     return ([
       ["FA"], ["FA", "LONG"], ["EASY", "FA", "LONG"], ["FA", "INTERVALS", "FB", "LONG"],
@@ -86,6 +87,25 @@ const SLOTS: Record<string, { main: Pattern[]; acc: Pattern[]; power?: "lower" |
   LEGS: { main: ["squat", "hinge"], acc: ["single_leg", "calf", "core"] },
   MAINT: { main: ["squat", "h_push", "h_pull"], acc: ["core"], power: "lower" },
 };
+
+// Gym-free machine alternatives; only the garage profile uses these.
+function garagePick(pattern: Pattern, variant: number) {
+  const options: Partial<Record<Pattern, { name: string; cue: string }[]>> = {
+    squat: [{name:"Back squat",cue:"Brace and control depth."},{name:"Double kettlebell front squat",cue:"Keep ribs stacked over hips."},{name:"Offset kettlebell squat",cue:"Keep shoulders level; switch sides."}],
+    hinge: [{name:"Deadlift",cue:"Brace and keep the bar close."},{name:"Kettlebell deadlift",cue:"Push hips back and stand tall."},{name:"Romanian deadlift",cue:"Control the descent."}],
+    h_push: [{name:"Barbell floor press",cue:"Lower gently until upper arms touch the floor."},{name:"Single-arm kettlebell floor press",cue:"Keep torso steady."},{name:"Dumbbell floor press",cue:"Keep wrists stacked over elbows."}],
+    v_push: [{name:"Standing overhead press",cue:"Brace, avoid leaning back."},{name:"Half-kneeling kettlebell press",cue:"Keep the ribs down."},{name:"Single-arm dumbbell Z press",cue:"Stay upright with a comfortable range."}],
+    h_pull: [{name:"Barbell row",cue:"Hinge and keep a stable torso."},{name:"One-arm kettlebell row",cue:"Pull toward your hip."},{name:"Band row",cue:"Control the return."}],
+    v_pull: [{name:"Pull-up",cue:"Avoid swinging."},{name:"Chin-up",cue:"Lower under control."},{name:"Band-assisted pull-up",cue:"Use secure band placement."}],
+    core: [{name:"Dead bug",cue:"Exhale and keep your trunk stable."},{name:"Pallof press",cue:"Resist rotation with a securely anchored band."},{name:"Kettlebell suitcase march",cue:"Stay tall and resist side bending."}],
+    hamstring: [{name:"Slider hamstring curl",cue:"Keep hips elevated as tolerated."},{name:"Single-leg dumbbell hinge",cue:"Keep hips level."}],
+    arms_push: [{name:"Dumbbell overhead triceps extension",cue:"Move through a comfortable range."},{name:"Band triceps extension",cue:"Keep elbows still and anchor securely."}],
+    upper_back: [{name:"Band pull-apart",cue:"Keep shoulders relaxed."},{name:"Band face pull",cue:"Use a stable anchor."}],
+    delts: [{name:"Dumbbell lateral raise",cue:"Use controlled reps."},{name:"Band lateral raise",cue:"Avoid shrugging."}],
+  };
+  const list = options[pattern];
+  return list?.[variant % list.length];
+}
 
 function verbFor(sportId: string): string {
   const id = sportId;
@@ -185,16 +205,16 @@ export function buildSession(p: Profile, date: string, opts: BuildOptions): Sess
     const acc = goalDose(p.goal, "acc", p);
     if (t === "MAINT") { main.sets = 2; acc.sets = 2; adjustments.push("In-season: fewer sets, same heavy loads, kept away from games."); }
     if (p.priorities?.includes("size") && p.goal !== "bulk") acc.sets += 1;
-    const v = week % 2; // rotate accessory variants week to week
-    if (slot.power) {
+    const v = p.trainingStyle === "garage" ? week % 3 : week % 2; // rotate accessories; hold main lifts stable
+    if (slot.power && p.trainingStyle !== "garage") {
       const pw = POWER[fam.id];
       blocks.push({ title: "Power", note: "First, while fresh. Not to fatigue.", items: [item("pow", slot.power === "lower" ? pw.lower : pw.upper, "power", { sets: 3, reps: "3-5", rest: 60 }, pw.cue)] });
     }
     blocks.push({
       title: "Strength", note: `Main lifts: ${main.effort}.`,
-      items: slot.main.map((pt, i) => { const e = pick(pt, p.equipment, 0); return item(`m${i}_${pt}`, e.name, "main", main, e.cue, true); }),
+      items: slot.main.map((pt, i) => { const e = p.trainingStyle === "garage" ? garagePick(pt, 0) ?? pick(pt, p.equipment, 0) : pick(pt, p.equipment, 0); return item(`m${i}_${pt}`, e.name, "main", main, e.cue, !/pull-up/i.test(e.name)); }),
     });
-    const accItems = slot.acc.map((pt, i) => { const e = pick(pt, p.equipment, v + i); return item(`a${i}_${pt}`, e.name, pt === "core" ? "core" : "accessory", pt === "core" ? { ...acc, reps: "8-10 slow or 30 s" } : acc, e.cue, pt !== "core"); });
+    const accItems = slot.acc.map((pt, i) => { const e = p.trainingStyle === "garage" ? garagePick(pt, v + i + 1) ?? pick(pt, p.equipment, v + i) : pick(pt, p.equipment, v + i); return item(`a${i}_${pt}`, e.name, pt === "core" ? "core" : "accessory", pt === "core" ? { ...acc, reps: "8-10 slow or 30 s" } : acc, e.cue, pt !== "core" && !/band|bodyweight/i.test(e.name)); });
     blocks.push({ title: "Accessories", items: accItems });
     const pre = [...PREHAB[fam.id], ...(sport.prehab_extra ?? []).map((n) => ({ name: n, sets: 1, reps: "10" }))];
     blocks.push({ title: "Prehab", note: "Strength work that may reduce common problems in your sport.", items: pre.map((x, i) => item(`pre${i}`, x.name, "prehab", { sets: x.sets, reps: x.reps })) });

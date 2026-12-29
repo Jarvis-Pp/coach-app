@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import type { CheckIn, Session, SessionLog, WorkItem } from "../engine/types";
-import { useApp, Scale, Locked, fmtRest } from "./bits";
+import { useApp, Scale, Locked } from "./bits";
 import { buildSession } from "../engine/program";
 import { readiness, flagsForArea, updateIssues, areaLabel } from "../engine/readiness";
 import { BODY_AREAS, routineById, routineMinutes, WARMUPS, familyOf } from "../engine/data";
 import { today, pretty, planWeek, addDays } from "../engine/dates";
 import { RoutineList } from "./Stretch";
+import { lastPerformance, nextTarget, defaultSet } from "../engine/progression";
 import { suggestedLoad, learnFromLog } from "../engine/strength";
 
 const STEPS = ["Check-in", "Warm-up", "Workout", "Stretch", "Finish"] as const;
@@ -207,59 +208,38 @@ function WorkoutPanel({ s, onNext }: { s: Session; onNext: () => void }) {
   const { state, update, startTimer } = useApp();
   const date = today();
   const log = state.logs[date];
-  const toggle = (it: WorkItem, i: number) => {
-    markLog(update, date, s, (l) => {
-      const arr = [...(l.sets[it.id] ?? Array.from({ length: it.sets }, () => ({ done: false })))];
-      while (arr.length < it.sets) arr.push({ done: false });
-      arr[i] = { ...arr[i], done: !arr[i]?.done };
-      if (arr[i].done && it.restSec) startTimer(it.restSec, it.name);
-      return { ...l, sets: { ...l.sets, [it.id]: arr } };
-    });
-  };
-  const setLoad = (it: WorkItem, v: string) => markLog(update, date, s, (l) => {
-    const arr = [...(l.sets[it.id] ?? Array.from({ length: it.sets }, () => ({ done: false })))];
-    return { ...l, sets: { ...l.sets, [it.id]: arr.map((x) => ({ ...x, load: v })) } };
-  });
-  return (
-    <>
-      {s.adjustments.length > 0 && <div className="notice">{s.adjustments.map((a) => <div key={a}>{a}</div>)}</div>}
-      {s.blocks.map((b) => (
-        <section key={b.title} className="card">
-          <div className="block-title"><h2>{b.title}</h2>{b.note && <span className="muted small">{b.note}</span>}</div>
-          <div>
-            {b.items.map((it) => {
-              const sets = log?.sets[it.id] ?? [];
-              return (
-                <div key={it.id} className="ex">
-                  <div className="stack" style={{ gap: 2 }}>
-                    <span className="ex-name">{it.name}</span>
-                    {it.cue && <span className="muted small">{it.cue}</span>}
-                  </div>
-                  <div className="stack" style={{ gap: 2 }}>
-                    <span className="ex-dose">{it.sets > 1 ? `${it.sets} × ` : ""}{it.reps}</span>
-                    <span className="muted small">{[it.effort, fmtRest(it.restSec)].filter(Boolean).join(" · ")}</span>
-                  </div>
-                  <div className="row" style={{ justifyContent: "flex-end" }}>
-                    {it.logLoad && (() => { const sug = suggestedLoad(state.profile, it); return (
-                      <div className="stack" style={{ gap: 0, alignItems: "flex-end" }}>
-                        <input className="load" id={`load-${it.id}`} aria-label={`Weight for ${it.name}`} placeholder={sug ? `${sug}` : "lb"} inputMode="decimal" value={sets[0]?.load ?? ""} onChange={(e) => setLoad(it, e.target.value)} />
-                        {sug && <span className="small muted">Try ~{sug} lb{/dumbbell/i.test(it.name) ? " each" : ""}</span>}
-                      </div>); })()}
-                    <div className="sets">
-                      {Array.from({ length: it.sets }, (_, i) => (
-                        <button key={i} className="set" aria-pressed={!!sets[i]?.done} aria-label={`Set ${i + 1} of ${it.name}`} onClick={() => toggle(it, i)}>{i + 1}</button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+  const [rests, setRests] = useState<Record<string, number>>({});
+  const targetFor = (it: WorkItem) => nextTarget(it, lastPerformance(state.logs, date, it.name), suggestedLoad(state.profile, it));
+  const getSets = (it: WorkItem) => log?.sets[it.id] ?? Array.from({ length: it.sets }, () => defaultSet(it, targetFor(it)));
+  const saveSets = (it: WorkItem, a: ReturnType<typeof getSets>) => markLog(update, date, s, l => ({ ...l, sets: { ...l.sets, [it.id]: a } }));
+  const patch = (it: WorkItem, i: number, values: Partial<ReturnType<typeof defaultSet>>) => saveSets(it, getSets(it).map((x,j) => j === i ? { ...x, ...values, movement: it.name } : x));
+  return <>
+    {s.adjustments.length > 0 && <div className="notice">{s.adjustments.map(a => <div key={a}>{a}</div>)}</div>}
+    {s.blocks.map(b => <section key={b.title} className="card pc-block">
+      <div className="block-title"><h2>{b.title}</h2>{b.note && <span className="muted small">{b.note}</span>}</div>
+      {b.items.map(it => {
+        const sets = getSets(it), target = targetFor(it), previous = lastPerformance(state.logs, date, it.name);
+        const rest = rests[it.id] ?? it.restSec ?? 60;
+        return <article key={it.id} className="pc-exercise">
+          <div className="row between"><h3>{it.name}</h3><span className="chip">{it.sets} × {it.reps}</span></div>
+          {it.cue && <p className="small muted">{it.cue}</p>}
+          {it.logLoad && <p className="pc-suggestion small">{previous ? `Last: ${previous.sets.map(x => `${x.load || "—"} lb × ${x.reps || "—"}`).join(" / ")}. ` : ""}{target.reason} {target.load && `Suggested: ${target.load} lb × ${target.reps}.`}</p>}
+          <div className="row between">
+            <label className="row small">Rest <input className="load" type="number" min="0" max="600" value={rest} onChange={e => setRests(r => ({...r,[it.id]: Math.min(600, Math.max(0, Number(e.target.value) || 0))}))} aria-label={`Rest seconds for ${it.name}`}/> sec</label>
+            <div className="row"><button className="btn small" onClick={() => saveSets(it,[...sets,defaultSet(it,target)])}>+ Set</button><button className="btn small" disabled={sets.length <= 1 || !!sets[sets.length-1]?.done} onClick={() => saveSets(it,sets.slice(0,-1))}>− Set</button></div>
           </div>
-        </section>
-      ))}
-      <div className="row"><button className="btn primary" onClick={onNext}>Workout done</button></div>
-    </>
-  );
+          <div className="pc-set-head"><span>SET</span><span>{it.logLoad ? "WEIGHT · LB" : "LOAD"}</span><span>REPS / TIME</span><span>DONE</span></div>
+          {sets.map((line,i) => <div className="pc-set-row" key={i}>
+            <span className="num">{i+1}</span>
+            {it.logLoad ? <input className="input num" inputMode="decimal" aria-label={`${it.name} set ${i+1} weight in pounds`} value={line.load ?? target.load} onChange={e => patch(it,i,{load:e.target.value})}/> : <span className="muted small">—</span>}
+            <input className="input num" aria-label={`${it.name} set ${i+1} reps or time`} value={line.reps ?? target.reps} onChange={e => patch(it,i,{ reps:e.target.value })}/>
+            <button className="set" aria-pressed={line.done} aria-label={`Complete set ${i+1} of ${it.name}`} onClick={() => { patch(it,i,{done:!line.done,load:it.logLoad ? line.load ?? target.load : undefined,reps:line.reps ?? target.reps}); if (!line.done && rest) startTimer(rest,it.name); }}>{line.done ? "✓" : "○"}</button>
+          </div>)}
+        </article>;
+      })}
+    </section>)}
+    <div className="row"><button className="btn primary" onClick={onNext}>Workout done</button></div>
+  </>;
 }
 
 function RestPanel({ s, onNext }: { s: Session; onNext: () => void }) {
@@ -325,7 +305,7 @@ function FinishPanel({ s, log }: { s: Session; log?: SessionLog }) {
           markLog(update, date, s, (l) => ({ ...l, completed: true, rpe, minutes: Number(mins) || s.minutes, newPain: pain && area ? { area, score: score ?? 0 } : null }));
           update((st) => {
             let prof = st.profile;
-            for (const b of s.blocks) for (const it of b.items) { const v = parseFloat(st.logs[date]?.sets[it.id]?.[0]?.load ?? ""); if (v > 0) prof = learnFromLog(prof, it, v, date); }
+            for (const b of s.blocks) for (const it of b.items) { const best = st.logs[date]?.sets[it.id]?.filter(x => x.done && x.movement === it.name && Number(x.load) > 0 && Number(x.reps) > 0).sort((a,b) => Number(b.load) - Number(a.load))[0]; if (best) prof = learnFromLog(prof, { ...it, reps: best.reps! }, Number(best.load), date); }
             return { ...st, profile: prof };
           });
         }}>Log session</button>

@@ -22,6 +22,7 @@ export interface Profile {
   trainingDays: Weekday[];
   sessionMinutes: number;
   equipment: Equipment;
+  trainingStyle?: "garage";
   restrictions: string[]; // ids from diets.json
   target?: { changeLb: number; weeks: number }; // + gain, - loss
   screen?: { active: boolean; condition: boolean; symptoms: boolean };
@@ -112,7 +113,7 @@ export interface Readiness {
   emergency?: boolean;
 }
 
-export interface SetLog { done: boolean; load?: string; reps?: string }
+export interface SetLog { movement?: string; done: boolean; load?: string; reps?: string }
 
 export interface SessionLog {
   date: string;

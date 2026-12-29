@@ -58,6 +58,7 @@ export function strengthProfile(p: Profile): Record<Lift, LiftEstimate> {
 export function liftFor(name: string): { lift: Lift; share: number } | null {
   const n = name.toLowerCase();
   if (n === "back squat") return { lift: "squat", share: 1 };
+  if (n === "deadlift") return { lift: "deadlift", share: 1 };
   if (n === "bench press") return { lift: "bench", share: 1 };
   if (n === "romanian deadlift") return { lift: "deadlift", share: 0.7 };
   if (n === "standing overhead press") return { lift: "bench", share: 0.62 };

@@ -204,3 +204,25 @@ details > summary::-webkit-details-marker { display: none; }
 .lift-row { display: grid; grid-template-columns: 140px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 .lift-row:first-child { border-top: 0; }
 @media (max-width: 640px) { .lift-row { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+
+/* Personal Coach — high contrast charcoal and electric lime. */
+:root:not([data-theme="light"]), :root[data-theme="dark"] { --bg:#101213; --surface:#191c1d; --surface-2:#222627; --ink:#f5f5ee; --muted:#b2b8b7; --line:#353b3b; --turf:#d6fb45; --turf-ink:#141811; --turf-soft:#303b1c; --green:#b7ed57; --green-soft:#27391b; color-scheme:dark; }
+.personal-coach .brand { font-size:1.4rem; line-height:1.05; }
+.personal-coach .brand-mark { flex:none; }
+.personal-coach .nav-btn { min-height:44px; }
+.personal-coach .card { border-radius:18px; }
+.personal-coach .btn { min-height:44px; }
+.pc-exercise { display:flex; flex-direction:column; gap:10px; padding:18px 0; border-top:1px solid var(--line); }
+.pc-exercise h3 { font-size:1.45rem; }
+.pc-suggestion { color:var(--turf); }
+.pc-set-head,.pc-set-row { display:grid; grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 50px; gap:10px; align-items:center; }
+.pc-set-head { color:var(--muted); font-size:10px; font-weight:700; letter-spacing:.04em; }
+.pc-set-row .input { min-width:0; min-height:44px; }
+.pc-set-row .set { width:44px; height:44px; }
+.pc-set-row .set[aria-pressed=true] { color:var(--turf-ink); background:var(--turf); border-color:var(--turf); }
+@media(max-width:760px){.personal-coach .nav-btn{font-size:10px}.pc-set-head,.pc-set-row{gap:6px;grid-template-columns:26px minmax(0,1fr) minmax(0,1fr) 44px}.pc-exercise h3{font-size:1.3rem}.timer{max-width:calc(100vw - 20px);flex-wrap:wrap;right:10px}}
+
+.pc-body-map{width:min(100%,220px);position:relative;margin:auto;aspect-ratio:160/300}
+.pc-body-map svg{display:block;width:100%;height:100%}
+.pc-body-pin{position:absolute;transform:translate(-50%,-50%);min-width:44px;min-height:44px;border:1px solid var(--turf);border-radius:50%;background:var(--surface);color:var(--turf);font-size:21px;cursor:pointer}
+.pc-body-pin[aria-pressed=true]{background:var(--turf);color:var(--turf-ink)}
