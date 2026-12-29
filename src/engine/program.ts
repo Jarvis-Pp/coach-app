@@ -18,7 +18,7 @@ export const isEnduranceUser = (p: Profile) => p.goal === "endurance" || familyO
 export function weekTemplate(p: Profile): DayType[] {
   const n = Math.min(6, Math.max(1, p.trainingDays.length));
   const fam = familyOf(p.sportId).id;
-  if (p.trainingStyle === "garage" && n === 3) return ["U", "L", "FA"];
+  if (p.trainingStyle === "garage" && n === 3) return ["U", "L", "FC"];
   if (isEnduranceUser(p)) {
     return ([
       ["FA"], ["FA", "LONG"], ["EASY", "FA", "LONG"], ["FA", "INTERVALS", "FB", "LONG"],
