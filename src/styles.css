@@ -221,3 +221,8 @@ details > summary::-webkit-details-marker { display: none; }
 .pc-set-row .set { width:44px; height:44px; }
 .pc-set-row .set[aria-pressed=true] { color:var(--turf-ink); background:var(--turf); border-color:var(--turf); }
 @media(max-width:760px){.personal-coach .nav-btn{font-size:10px}.pc-set-head,.pc-set-row{gap:6px;grid-template-columns:26px minmax(0,1fr) minmax(0,1fr) 44px}.pc-exercise h3{font-size:1.3rem}.timer{max-width:calc(100vw - 20px);flex-wrap:wrap;right:10px}}
+
+.pc-body-map{width:min(100%,220px);position:relative;margin:auto;aspect-ratio:160/300}
+.pc-body-map svg{display:block;width:100%;height:100%}
+.pc-body-pin{position:absolute;transform:translate(-50%,-50%);min-width:44px;min-height:44px;border:1px solid var(--turf);border-radius:50%;background:var(--surface);color:var(--turf);font-size:21px;cursor:pointer}
+.pc-body-pin[aria-pressed=true]{background:var(--turf);color:var(--turf-ink)}
