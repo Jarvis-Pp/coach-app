@@ -8,6 +8,11 @@ export function Progress() {
   const { state, update } = useApp();
   const t = today();
   const mon = mondayOf(t);
+  const [reviewOffset,setReviewOffset] = useState(0);
+  const reviewStart=addDays(mon,reviewOffset*7), reviewEnd=addDays(reviewStart,6);
+  const review=Object.values(state.logs).filter(l=>l.completed && l.date>=reviewStart && l.date<=reviewEnd);
+  const movementBest: Record<string,{load:number;reps:string;date:string}> = {};
+  for(const l of review) for(const set of Object.values(l.sets).flat()) if(set.done && set.movement && Number(set.load)>0 && Number(set.reps)>0 && (!movementBest[set.movement] || Number(set.load)>movementBest[set.movement].load)) movementBest[set.movement]={load:Number(set.load),reps:set.reps!,date:l.date};
   const planned = Array.from({ length: 7 }, (_, i) => addDays(mon, i)).filter((d) => { const s = buildSession(state.profile, d, { tier: state.tier }); return s.kind !== "rest" && s.kind !== "recovery"; });
   const doneThisWeek = planned.filter((d) => state.logs[d]?.completed).length;
 
@@ -34,6 +39,7 @@ export function Progress() {
   return (
     <>
       <header className="hero"><div className="stack"><span className="eyebrow">Progress</span><h1>How it's going</h1></div></header>
+      <section className="card"><div className="row between"><h2>Sunday review</h2><div className="row"><button className="btn small" onClick={()=>setReviewOffset(x=>x-1)}>Previous</button><button className="btn small" disabled={reviewOffset===0} onClick={()=>setReviewOffset(x=>x+1)}>Next</button></div></div><p className="muted small">{pretty(reviewStart)} – {pretty(reviewEnd)}</p><div className="grid3"><div className="stat"><span className="v num">{review.length}</span><span className="u">sessions logged</span></div><div className="stat"><span className="v num">{review.reduce((a,b)=>a+(b.minutes??0),0)}</span><span className="u">minutes</span></div><div className="stat"><span className="v num">{review.filter(x=>x.stretchDone).length}</span><span className="u">mobility completions</span></div></div><h3>Best sets this week</h3>{Object.entries(movementBest).length ? Object.entries(movementBest).map(([name,best])=><div className="row between small" key={name}><span>{name}</span><strong className="num">{best.load} lb × {best.reps}</strong></div>):<p className="muted small">Complete and log weighted sets to build your weekly strength review.</p>}</section>
       <div className="card">
         <div className="grid3">
           <div className="stat"><span className="eyebrow">This week</span><span className="v num">{doneThisWeek}/{planned.length}</span><span className="u">sessions done</span></div>
