@@ -75,7 +75,7 @@ export function App() {
             {view === "stretch" && <Stretch />}
             {view === "meals" && <Meals />}
             {view === "progress" && <Progress />}
-            {view === "plan" && <Setup />}
+            {view === "plan" && <><section className="card"><h2>Garage athlete</h2><p className="muted">Three strength days, 75-minute target, stable main lifts and rotating free-weight accessories. Outdoor days remain open.</p><button className="btn primary" onClick={() => update(s => ({...s, tier: Math.max(s.tier,2) as AppState["tier"], profile: {...s.profile, trainingStyle:"garage", goal:"build", equipment:"gym", sportId:"general_fitness", season:"off", trainingDays:[0,1,2], sessionMinutes:75}}))}>{state.profile.trainingStyle === "garage" ? "Garage program enabled" : "Use garage program"}</button>{state.profile.trainingStyle === "garage" && <button className="btn ghost" onClick={() => update(s => ({...s,profile:{...s.profile,trainingStyle:undefined}}))}>Use standard program</button>}</section><Setup /></>}
           </div>
         </main>
       </div>
