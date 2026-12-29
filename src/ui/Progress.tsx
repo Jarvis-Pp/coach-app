@@ -10,6 +10,11 @@ export function Progress() {
   const mon = mondayOf(t);
   const planned = Array.from({ length: 7 }, (_, i) => addDays(mon, i)).filter((d) => { const s = buildSession(state.profile, d, { tier: state.tier }); return s.kind !== "rest" && s.kind !== "recovery"; });
   const doneThisWeek = planned.filter((d) => state.logs[d]?.completed).length;
+  const weeklyLogs = Object.values(state.logs).filter(l => l.completed && l.date >= mon && l.date <= addDays(mon,6));
+  const weeklyMinutes = weeklyLogs.reduce((n,l)=>n+(l.minutes??0),0);
+  const weeklySets = weeklyLogs.flatMap(l=>Object.values(l.sets).flat()).filter(x=>x.done);
+  const weeklyMoves = new Set(weeklySets.map(x=>x.exercise).filter(Boolean));
+
 
   // Weekly load (session RPE x minutes) for the last 6 weeks.
   const weeks = Array.from({ length: 6 }, (_, i) => {
@@ -34,6 +39,17 @@ export function Progress() {
   return (
     <>
       <header className="hero"><div className="stack"><span className="eyebrow">Progress</span><h1>How it's going</h1></div></header>
+      <div className="card">
+        <h2>Weekly review</h2>
+        <p className="muted small">{pretty(mon)} – {pretty(addDays(mon,6))} · {weekday(t)===6 ? "Sunday review" : "Live week-to-date"}</p>
+        <div className="grid3">
+          <div className="stat"><span className="v num">{weeklyMinutes}</span><span className="u">training minutes</span></div>
+          <div className="stat"><span className="v num">{weeklySets.length}</span><span className="u">sets completed</span></div>
+          <div className="stat"><span className="v num">{weeklyMoves.size}</span><span className="u">named movements</span></div>
+          <div className="stat"><span className="v num">{weeklyLogs.filter(l=>l.stretchDone).length}</span><span className="u">mobility sessions</span></div>
+        </div>
+        <p className="small muted">Use your logged reps and loads to choose the next achievable target. Keep a few good reps in reserve; no need to add weight every session.</p>
+      </div>
       <div className="card">
         <div className="grid3">
           <div className="stat"><span className="eyebrow">This week</span><span className="v num">{doneThisWeek}/{planned.length}</span><span className="u">sessions done</span></div>
@@ -131,3 +147,4 @@ function Line({ raw, avg }: { raw: number[]; avg: number[] }) {
     </svg>
   );
 }
+

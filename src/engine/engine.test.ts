@@ -69,3 +69,13 @@ test("strength estimates and learning", () => {
   expect(p2.strength!.squat!.source).toBe("learned");
   expect(p2.strength!.squat!.e1rm).toBeGreaterThan(300);
 });
+
+
+test("strength learning respects actual logged repetitions", () => {
+  const p = sampleProfile();
+  const it = { id: "m0", name: "Back squat", kind: "main" as const, sets: 4, reps: "3-5" };
+  const low = learnFromLog(p,it,200,"2026-12-03",2);
+  const high = learnFromLog(p,it,200,"2026-12-03",5);
+  expect(low.strength!.squat!.e1rm).toBeLessThan(high.strength!.squat!.e1rm);
+  expect(learnFromLog(p,it,200,"2026-12-03",0)).toBe(p);
+});

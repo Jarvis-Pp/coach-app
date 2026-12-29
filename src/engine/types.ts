@@ -112,7 +112,7 @@ export interface Readiness {
   emergency?: boolean;
 }
 
-export interface SetLog { done: boolean; load?: string; reps?: string }
+export interface SetLog { done: boolean; load?: string; reps?: string; exercise?: string }
 
 export interface SessionLog {
   date: string;
@@ -145,3 +145,4 @@ export interface AppState {
   weights: { date: string; lb: number }[];
   issues: Issue[];
 }
+

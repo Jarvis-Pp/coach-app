@@ -39,7 +39,7 @@ export function StartHere() {
   const base = state.profile;
   const [step, setStep] = useState(0);
   const [p, setP] = useState<Profile>(() => state.sample
-    ? { ...base, name: "", target: undefined, restrictions: [], screen: undefined, priorities: [], dailyActivity: undefined, bodyFatPct: undefined, strength: undefined, eating: undefined }
+    ? { ...base, name: "", sessionMinutes: 75, trainingDays: [0, 1, 2], target: undefined, restrictions: [], screen: undefined, priorities: [], dailyActivity: undefined, bodyFatPct: undefined, strength: undefined, eating: undefined }
     : base);
   const [tier, setTier] = useState<Tier>(state.tier);
   const [unknown, setUnknown] = useState<boolean>(() => !base.strength || state.sample);
@@ -281,3 +281,4 @@ function Review({ p, tier, setTier, onEdit }: { p: Profile; tier: Tier; setTier:
     </>
   );
 }
+
