@@ -14,7 +14,7 @@ const VIEWS = [
   { id: "start", label: "Start here", tier: 1 },
   { id: "today", label: "Today", tier: 1 },
   { id: "week", label: "Week", tier: 1 },
-  { id: "stretch", label: "Stretch", tier: 2 },
+  { id: "stretch", label: "Mobility", tier: 2 },
   { id: "meals", label: "Meals", tier: 3 },
   { id: "progress", label: "Progress", tier: 1 },
   { id: "plan", label: "My plan", tier: 1 },
@@ -52,7 +52,7 @@ export function App() {
             <span className="brand-mark" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--turf-ink)" strokeWidth="2.4" strokeLinecap="round"><path d="M4 18 10 8l4 6 6-9" /></svg>
             </span>
-            Coach
+            Personal Coach
           </div>
           {VIEWS.map((v) => (
             <button key={v.id} className="nav-btn" aria-current={view === v.id ? "page" : undefined} onClick={() => go(v.id)}>
@@ -83,3 +83,4 @@ export function App() {
     </AppCtx.Provider>
   );
 }
+

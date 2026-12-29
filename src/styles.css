@@ -204,3 +204,21 @@ details > summary::-webkit-details-marker { display: none; }
 .lift-row { display: grid; grid-template-columns: 140px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 .lift-row:first-child { border-top: 0; }
 @media (max-width: 640px) { .lift-row { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+
+
+/* Personal Coach performance theme */
+:root, :root[data-theme="dark"] {
+  --bg: #111312; --surface: #1b1e1c; --surface-2: #242824;
+  --ink: #f2f4ed; --muted: #a9b1a6; --line: #363c35;
+  --turf: #c5f43a; --turf-ink: #151b0b; --turf-soft: #35431d;
+  --shadow: 0 4px 18px #0003; color-scheme: dark;
+}
+.brand { font-size: 1.35rem; }
+.set-editor { grid-column: 1 / -1; display: grid; gap: 8px; }
+.set-row { display: grid; grid-template-columns: minmax(42px, 1fr) repeat(2,minmax(65px,1.5fr)) auto; align-items: end; gap: 8px; }
+.set-row label { display: grid; gap: 3px; }
+.set-row .load { width: 100%; min-width: 0; }
+.set-row .set { width: auto; min-width: 48px; padding: 0 8px; }
+@media (prefers-color-scheme: dark) {
+ :root:not([data-theme="light"]) { --bg:#111312; --surface:#1b1e1c; --surface-2:#242824; --ink:#f2f4ed; --muted:#a9b1a6; --line:#363c35; --turf:#c5f43a; --turf-ink:#151b0b; --turf-soft:#35431d; }
+}

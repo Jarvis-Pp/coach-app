@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { CheckIn, Session, SessionLog, WorkItem } from "../engine/types";
+import type { CheckIn, Session, SessionLog, WorkItem, SetLog } from "../engine/types";
 import { useApp, Scale, Locked, fmtRest } from "./bits";
 import { buildSession } from "../engine/program";
 import { readiness, flagsForArea, updateIssues, areaLabel } from "../engine/readiness";
@@ -207,19 +207,20 @@ function WorkoutPanel({ s, onNext }: { s: Session; onNext: () => void }) {
   const { state, update, startTimer } = useApp();
   const date = today();
   const log = state.logs[date];
-  const toggle = (it: WorkItem, i: number) => {
+  const [rest, setRest] = useState<Record<string, number>>({});
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const changeSet = (it: WorkItem, i: number, patch: Partial<SetLog>) => {
     markLog(update, date, s, (l) => {
-      const arr = [...(l.sets[it.id] ?? Array.from({ length: it.sets }, () => ({ done: false })))];
-      while (arr.length < it.sets) arr.push({ done: false });
-      arr[i] = { ...arr[i], done: !arr[i]?.done };
-      if (arr[i].done && it.restSec) startTimer(it.restSec, it.name);
+      const arr = [...(l.sets[it.id] ?? [])];
+      while (arr.length <= i) arr.push({ done: false });
+      arr[i] = { ...arr[i], exercise: it.name, ...patch };
       return { ...l, sets: { ...l.sets, [it.id]: arr } };
     });
   };
-  const setLoad = (it: WorkItem, v: string) => markLog(update, date, s, (l) => {
-    const arr = [...(l.sets[it.id] ?? Array.from({ length: it.sets }, () => ({ done: false })))];
-    return { ...l, sets: { ...l.sets, [it.id]: arr.map((x) => ({ ...x, load: v })) } };
-  });
+  const previous = (it: WorkItem) => Object.values(state.logs)
+    .filter(l => l.date < date && l.completed).sort((a,b) => b.date.localeCompare(a.date))
+    .flatMap(l => Object.values(l.sets).flat())
+    .find(x => x.done && x.exercise === it.name && (x.load || x.reps));
   return (
     <>
       {s.adjustments.length > 0 && <div className="notice">{s.adjustments.map((a) => <div key={a}>{a}</div>)}</div>}
@@ -229,6 +230,7 @@ function WorkoutPanel({ s, onNext }: { s: Session; onNext: () => void }) {
           <div>
             {b.items.map((it) => {
               const sets = log?.sets[it.id] ?? [];
+              const count = counts[it.id] ?? Math.max(it.sets, sets.length);
               return (
                 <div key={it.id} className="ex">
                   <div className="stack" style={{ gap: 2 }}>
@@ -239,16 +241,33 @@ function WorkoutPanel({ s, onNext }: { s: Session; onNext: () => void }) {
                     <span className="ex-dose">{it.sets > 1 ? `${it.sets} × ` : ""}{it.reps}</span>
                     <span className="muted small">{[it.effort, fmtRest(it.restSec)].filter(Boolean).join(" · ")}</span>
                   </div>
-                  <div className="row" style={{ justifyContent: "flex-end" }}>
-                    {it.logLoad && (() => { const sug = suggestedLoad(state.profile, it); return (
-                      <div className="stack" style={{ gap: 0, alignItems: "flex-end" }}>
-                        <input className="load" id={`load-${it.id}`} aria-label={`Weight for ${it.name}`} placeholder={sug ? `${sug}` : "lb"} inputMode="decimal" value={sets[0]?.load ?? ""} onChange={(e) => setLoad(it, e.target.value)} />
-                        {sug && <span className="small muted">Try ~{sug} lb{/dumbbell/i.test(it.name) ? " each" : ""}</span>}
-                      </div>); })()}
-                    <div className="sets">
-                      {Array.from({ length: it.sets }, (_, i) => (
-                        <button key={i} className="set" aria-pressed={!!sets[i]?.done} aria-label={`Set ${i + 1} of ${it.name}`} onClick={() => toggle(it, i)}>{i + 1}</button>
-                      ))}
+                  <div className="set-editor">
+                    {previous(it) && <p className="small muted">Last: {previous(it)?.load ? previous(it)?.load + " lb · " : ""}{previous(it)?.reps || "reps not logged"}</p>}
+                    {it.logLoad && suggestedLoad(state.profile,it) && <p className="small muted">Suggested: {suggestedLoad(state.profile,it)} lb{/dumbbell/i.test(it.name) ? " each" : ""}</p>}
+                    {Array.from({ length: count }, (_, i) => {
+                      const row = sets[i];
+                      const value = row?.reps ?? (/^\d+-\d+$/.test(it.reps) ? it.reps.split("-")[0] : it.reps);
+                      const load = row?.load ?? (it.logLoad ? String(suggestedLoad(state.profile,it) ?? "") : "");
+                      return <div className="set-row" key={i}>
+                        <span className="muted small">Set {i + 1}</span>
+                        {it.logLoad && <label className="small">lb<input className="load" type="number" min="0" step="2.5" aria-label={it.name + " set " + (i+1) + " weight"} value={load} onChange={e => changeSet(it,i,{load:e.target.value})}/></label>}
+                        <label className="small">Reps / time<input className="load" aria-label={it.name + " set " + (i+1) + " reps or time"} value={value} onChange={e=>changeSet(it,i,{reps:e.target.value})}/></label>
+                        <button className="set" aria-pressed={!!row?.done} aria-label={"Complete set " + (i+1)} onClick={() => {
+                          changeSet(it,i,{done:!row?.done,reps:value,load});
+                          if (!row?.done && (rest[it.id] ?? it.restSec ?? 0)>0) startTimer(rest[it.id] ?? it.restSec ?? 0,it.name);
+                        }}>{row?.done ? "✓" : "Done"}</button>
+                      </div>;
+                    })}
+                    <div className="row">
+                      <button className="btn small" onClick={() => {
+                        changeSet(it,count,{done:false});
+                        setCounts(c=>({...c,[it.id]:count+1}));
+                      }}>+ Set</button>
+                      <button className="btn small" disabled={count<=1 || !!sets[count-1]?.done} onClick={()=>{
+                        markLog(update,date,s,l=>({...l,sets:{...l.sets,[it.id]:(l.sets[it.id]??[]).slice(0,count-1)}}));
+                        setCounts(c=>({...c,[it.id]:count-1}));
+                      }}>− Set</button>
+                      {it.restSec && <label className="small">Rest sec <input className="load" type="number" min="0" step="15" value={rest[it.id] ?? it.restSec} onChange={e=>setRest(r=>({...r,[it.id]:Math.max(0,Number(e.target.value)||0)}))}/></label>}
                     </div>
                   </div>
                 </div>
@@ -325,7 +344,7 @@ function FinishPanel({ s, log }: { s: Session; log?: SessionLog }) {
           markLog(update, date, s, (l) => ({ ...l, completed: true, rpe, minutes: Number(mins) || s.minutes, newPain: pain && area ? { area, score: score ?? 0 } : null }));
           update((st) => {
             let prof = st.profile;
-            for (const b of s.blocks) for (const it of b.items) { const v = parseFloat(st.logs[date]?.sets[it.id]?.[0]?.load ?? ""); if (v > 0) prof = learnFromLog(prof, it, v, date); }
+            for (const b of s.blocks) for (const it of b.items) { const rows = (st.logs[date]?.sets[it.id] ?? []).filter(x => x.done && x.exercise === it.name && /^\d+$/.test(x.reps ?? "") && Number(x.reps) > 0 && Number(x.load) > 0); const best = rows.sort((a,b) => Number(b.load)*(1+Number(b.reps)/30)-Number(a.load)*(1+Number(a.reps)/30))[0]; if (best) prof = learnFromLog(prof,it,Number(best.load),date,Number(best.reps)); }
             return { ...st, profile: prof };
           });
         }}>Log session</button>
@@ -345,3 +364,4 @@ function NextUp() {
   }
   return null;
 }
+

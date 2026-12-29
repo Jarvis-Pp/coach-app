@@ -78,11 +78,11 @@ export function suggestedLoad(p: Profile, it: WorkItem): number | null {
   return Math.max(5, round5(loadFor(e, top(it.reps), rirOf(it.effort))));
 }
 
-/** Update the estimate from a logged working weight (assumes the reps target was met). */
-export function learnFromLog(p: Profile, it: WorkItem, loadLb: number, date: string): Profile {
+/** Update the estimate from a logged working weight and actual reps when supplied. */
+export function learnFromLog(p: Profile, it: WorkItem, loadLb: number, date: string, actualReps = top(it.reps)): Profile {
   const m = liftFor(it.name);
-  if (!m || !(loadLb > 0)) return p;
-  const implied = epley(loadLb, top(it.reps) + rirOf(it.effort)) / m.share;
+  if (!m || !(loadLb > 0) || !Number.isFinite(actualReps) || actualReps <= 0) return p;
+  const implied = epley(loadLb, actualReps) / m.share;
   const cur = strengthProfile(p)[m.lift];
   // Trust real data quickly over a population estimate; smooth when already learned.
   const w = cur.source === "estimated" ? 1 : 0.35;
@@ -91,3 +91,4 @@ export function learnFromLog(p: Profile, it: WorkItem, loadLb: number, date: str
 }
 
 export const SOURCE_LABEL: Record<LiftEstimate["source"], string> = { entered: "Your number", estimated: "Estimated", learned: "Learned from your logs" };
+
