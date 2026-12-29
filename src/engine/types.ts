@@ -112,7 +112,7 @@ export interface Readiness {
   emergency?: boolean;
 }
 
-export interface SetLog { done: boolean; load?: string; reps?: string }
+export interface SetLog { movement?: string; done: boolean; load?: string; reps?: string }
 
 export interface SessionLog {
   date: string;
