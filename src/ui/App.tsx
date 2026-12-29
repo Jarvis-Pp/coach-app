@@ -14,7 +14,7 @@ const VIEWS = [
   { id: "start", label: "Start here", tier: 1 },
   { id: "today", label: "Today", tier: 1 },
   { id: "week", label: "Week", tier: 1 },
-  { id: "stretch", label: "Stretch", tier: 2 },
+  { id: "stretch", label: "Mobility", tier: 2 },
   { id: "meals", label: "Meals", tier: 3 },
   { id: "progress", label: "Progress", tier: 1 },
   { id: "plan", label: "My plan", tier: 1 },
@@ -46,13 +46,13 @@ export function App() {
 
   return (
     <AppCtx.Provider value={{ state, update, go, startTimer }}>
-      <div className="shell">
+      <div className="shell personal-coach">
         <nav className="rail" aria-label="Sections">
           <div className="brand">
             <span className="brand-mark" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--turf-ink)" strokeWidth="2.4" strokeLinecap="round"><path d="M4 18 10 8l4 6 6-9" /></svg>
             </span>
-            Coach
+            Personal Coach
           </div>
           {VIEWS.map((v) => (
             <button key={v.id} className="nav-btn" aria-current={view === v.id ? "page" : undefined} onClick={() => go(v.id)}>
@@ -64,7 +64,7 @@ export function App() {
           <div className="rail-foot">
             <div className="eyebrow">Your plan</div>
             <strong>{tierName}</strong>
-            <div className="muted small">{["", "$9.99", "$14.99", "$24.99"][state.tier]}/month · prototype</div>
+            <div className="muted small">{["", "Training", "Training + mobility", "All features"][state.tier]} · prototype</div>
           </div>
         </nav>
         <main className="main">
